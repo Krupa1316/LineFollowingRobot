@@ -1,71 +1,63 @@
-# Line Follower Robot 🤖
+# Line Following Robot with Arduino and three IR sensors
 
-A robust line-following robot project capable of running in two modes: **Python-controlled** (tethered) and **Standalone Arduino** (wireless).
+Design notes for a line-following robot built around an Arduino Uno, three infrared sensors and a two-channel motor driver. The robot remembers which way it last turned, so it can recover when it loses the line, and it spins on the spot to get around tight corners.
 
-## 🌟 Features
-*   **3-Sensor Logic**: Uses Left, Middle, and Right IR sensors for precise tracking.
-*   **State Memory**: Remembers the last turn direction to handle gaps in the line and prevent stopping in dead zones.
-*   **Spin Turns**: Performs sharp in-place turns (one wheel forward, one backward) for tight corners.
-*   **Dual Modes**:
-    *   **Python Mode**: Great for debugging and logic tuning using your PC.
-    *   **Standalone Mode**: Pure C++ code for the Arduino to run wirelessly on battery power.
+It is designed to run in two ways:
 
-## 🔌 Hardware Pinout
+- **Standalone:** the Arduino runs the control code by itself on battery power
+- **Python-controlled:** a computer runs the logic over USB, which is handy for debugging and tuning
 
-| Component | Function | Arduino Pin |
-| :--- | :--- | :--- |
-| **Left Motor** | Forward | **11** |
-| | Backward | **6** |
-| **Right Motor** | Forward | **3** |
-| | Backward | **5** |
-| **Sensors** | Left | **A0** |
-| | Middle | **A1** |
-| | Right | **A2** |
+> **Status:** this repository currently contains the documentation only. The Arduino sketch and Python scripts have not been uploaded yet.
 
-> **Note**: Ensure your motor driver (L298N/L293D) and sensors are powered correctly (usually 5V for sensors, Battery voltage for motors).
+## How it works
 
-## 🚀 How to Run
+1. The left, middle and right IR sensors read the surface under the robot.
+2. Each reading is compared with a threshold (set to `340`) to decide whether that sensor is over the line.
+3. The combination of sensors that see the line decides how the robot steers.
+4. On sharp corners the robot does a **spin turn**, with one wheel forward and the other backward.
+5. If no sensor sees the line, the robot keeps turning in the **last known direction** until it finds the line again.
 
-### Mode 1: Standalone (Wireless) - **Recommended**
-This runs the code directly on the Arduino. No PC connection required after uploading.
+## Hardware
 
-1.  Open `LineFollowerStandalone/LineFollowerStandalone.ino` in Arduino IDE.
-2.  Connect your Arduino via USB.
-3.  Select **Arduino Uno** and the correct **COM Port**.
-4.  Click **Upload**.
-5.  Unplug USB, turn on the battery, and place the robot on the track!
+- Arduino Uno
+- 3 IR sensor modules
+- L298N or L293D motor driver
+- 2 DC motors with wheels, and a chassis
+- Battery pack for the motors
 
-### Mode 2: Python Control (Tethered)
-Controls the robot from your computer via USB. Good for testing logic.
+### Wiring
 
-1.  **Upload Firmware**:
-    *   Open `StandardFirmata/StandardFirmata.ino` in Arduino IDE.
-    *   Upload it to the Arduino.
-2.  **Install Dependencies**:
-    ```bash
-    pip install -r requirements.txt
-    ```
-3.  **Run the Script**:
-    ```bash
-    python line_follower.py
-    ```
+| Component | Function | Arduino pin |
+|:---|:---|:---|
+| Left motor | Forward | 11 |
+| Left motor | Backward | 6 |
+| Right motor | Forward | 3 |
+| Right motor | Backward | 5 |
+| IR sensor | Left | A0 |
+| IR sensor | Middle | A1 |
+| IR sensor | Right | A2 |
 
-## 🛠️ Troubleshooting
+The sensors usually need 5 V. Power the motors from the battery through the motor driver, not from the Arduino.
 
-*   **Robot stops on the line?**
-    *   The sensors might be too far from the ground. Adjust the **blue potentiometer screw** on the sensor module to increase sensitivity.
-    *   Check the `THRESHOLD` value in the code (currently set to `340` for high sensitivity).
+## Two control modes
 
-*   **Robot spins in circles?**
-    *   One motor might be disconnected or weak.
-    *   Check if the sensor logic is inverted (Black should be < Threshold).
+| | Standalone | Python-controlled |
+|---|---|---|
+| Runs on | The Arduino | A computer connected by USB |
+| Code | C++ sketch | Python script, with StandardFirmata on the Arduino |
+| Best for | Running on the track | Testing sensors and tuning the logic |
 
-*   **Robot goes backward?**
-    *   Swap the Forward/Backward pins in the code (e.g., swap 11 and 6).
+## Troubleshooting
 
-## 📂 Project Structure
-*   `line_follower.py`: Main Python logic script.
-*   `hardware_test.py`: Utility to test motors and sensors individually.
-*   `find_sensor_v2.py`: Utility to identify which pin is connected to which sensor.
-*   `LineFollowerStandalone/`: Contains the C++ code for wireless operation.
-*   `StandardFirmata/`: The firmware required for Python mode.
+| Problem | What to try |
+|---|---|
+| The robot stops on the line | Move the sensors closer to the ground, turn the blue potentiometer on the sensor module to raise its sensitivity, or adjust the threshold |
+| The robot spins in circles | Check for a loose or weak motor, and check that the sensor logic is not inverted |
+| The robot drives backward | Swap that motor's forward and backward pins in the code, for example 11 and 6 |
+
+## Files still to be added
+
+- `LineFollowerStandalone/`: Arduino sketch for running on battery power
+- `line_follower.py`: Python control script
+- `hardware_test.py`: checks each motor and sensor
+- `find_sensor_v2.py`: identifies which sensor is on which pin
